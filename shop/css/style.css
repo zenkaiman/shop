@@ -1,9 +1,4 @@
 .card-img-top{height:200px;object-fit:cover}
 .thumb{width:60px;height:45px;object-fit:cover;border-radius:6px}
 .qty-input{width:90px}
-.product-image-preview{width:160px;height:160px;object-fit:contain;border:1px solid #ddd;border-radius:6px;background:#fff}
-.product-image-preview-wrap{margin-top:12px}
-.product-image-remove{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.9rem;cursor:pointer}
-.product-image-remove[hidden]{display:none}
-.product-image-remove input{width:16px;height:16px}
 footer{margin-top:40px}
