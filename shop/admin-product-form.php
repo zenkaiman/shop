@@ -37,7 +37,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Vui lòng nhập tên sản phẩm.';
     } elseif ($product['price'] < 0) {
         $error = 'Giá không hợp lệ.';
-    } else {
+    } elseif (isset($_FILES['product_image']) && $_FILES['product_image']['error'] === UPLOAD_ERR_OK) {
+        $file = $_FILES['product_image'];
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+        ];
+
+        if ($file['size'] <= 0 || $file['size'] > 5 * 1024 * 1024) {
+            $error = 'Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5MB.';
+        } elseif (!is_uploaded_file($file['tmp_name'])) {
+            $error = 'Tệp tải lên không hợp lệ.';
+        } else {
+            $imageInfo = @getimagesize($file['tmp_name']);
+            $mimeType = $imageInfo['mime'] ?? '';
+            if (!$imageInfo || !isset($allowedTypes[$mimeType])) {
+                $error = 'Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP.';
+            } else {
+                $uploadDir = __DIR__ . '/uploads';
+                if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+                    $error = 'Không thể tạo thư mục lưu ảnh.';
+                } elseif (!is_writable($uploadDir)) {
+                    $error = 'Thư mục lưu ảnh không có quyền ghi.';
+                } else {
+                    $filename = 'product_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mimeType];
+                    $target = $uploadDir . '/' . $filename;
+                    if (!move_uploaded_file($file['tmp_name'], $target)) {
+                        $error = 'Không thể lưu ảnh. Vui lòng thử lại.';
+                    } else {
+                        $product['image'] = 'uploads/' . $filename;
+                    }
+                }
+            }
+        }
+    } elseif (isset($_FILES['product_image']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+        $error = 'Tải ảnh thất bại (mã lỗi ' . (int)$_FILES['product_image']['error'] . '). Vui lòng thử lại.';
+    } elseif (isset($_POST['remove_image'])) {
+        $product['image'] = '';
+    }
+
+    if ($error === '') {
         if ($id > 0) {
             $productModel->update($id, $product, $selected);
             flash('success', 'Đã cập nhật sản phẩm.');
@@ -61,11 +102,25 @@ include __DIR__ . '/includes/header.php';
     <div class="card card-body">
       <h5><?= $id > 0 ? 'Sửa sản phẩm' : 'Thêm sản phẩm' ?></h5>
       <?php if ($error): ?><div class="alert alert-danger py-2"><?= htmlspecialchars($error) ?></div><?php endif; ?>
-      <form method="post" class="row g-3">
+      <form method="post" enctype="multipart/form-data" class="row g-3">
         <div class="col-md-6"><label class="form-label">Tên sản phẩm</label><input name="name" class="form-control" value="<?= htmlspecialchars($product['name']) ?>" required></div>
         <div class="col-md-3"><label class="form-label">Giá (₫)</label><input type="number" name="price" min="0" class="form-control" value="<?= htmlspecialchars($product['price']) ?>" required></div>
         <div class="col-md-3"><label class="form-label">Tồn kho</label><input type="number" name="stock" min="0" class="form-control" value="<?= htmlspecialchars($product['stock']) ?>"></div>
-        <div class="col-12"><label class="form-label">Link ảnh</label><input name="image" class="form-control" value="<?= htmlspecialchars($product['image']) ?>"></div>
+        <div class="col-12">
+          <label class="form-label" for="product_image">Tải ảnh lên</label>
+          <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
+          <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh/link hiện tại.</div>
+          <?php if ($product['image'] !== ''): ?>
+            <div class="mt-2">
+              <img src="<?= htmlspecialchars($product['image']) ?>" alt="Ảnh sản phẩm hiện tại" class="rounded border" style="width:120px;height:120px;object-fit:contain;">
+              <div class="form-check mt-2">
+                <input type="checkbox" name="remove_image" value="1" id="remove_image" class="form-check-input">
+                <label for="remove_image" class="form-check-label">Xóa ảnh hiện tại</label>
+              </div>
+            </div>
+          <?php endif; ?>
+        </div>
+        <div class="col-12"><label class="form-label">Link ảnh (hoặc dán link ảnh bên ngoài)</label><input name="image" class="form-control" value="<?= htmlspecialchars($product['image']) ?>" placeholder="https://example.com/image.jpg"></div>
         <div class="col-12"><label class="form-label">Mô tả</label><textarea name="description" rows="3" class="form-control"><?= htmlspecialchars($product['description']) ?></textarea></div>
         <div class="col-12">
           <label class="form-label d-block">Danh mục</label>
