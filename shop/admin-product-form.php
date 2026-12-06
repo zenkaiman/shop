@@ -22,13 +22,14 @@ if ($id > 0) {
     $selected = $productModel->getCategoryIds($id);
 }
 
+$currentImage = $product['image'];
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $product = [
         'name'        => trim($_POST['name'] ?? ''),
         'price'       => (int)($_POST['price'] ?? 0),
         'stock'       => max(0, (int)($_POST['stock'] ?? 0)),
-        'image'       => trim($_POST['image'] ?? ''),
+        'image'       => $currentImage,
         'description' => trim($_POST['description'] ?? ''),
     ];
     $selected = array_map('intval', $_POST['cats'] ?? []);
@@ -109,7 +110,7 @@ include __DIR__ . '/includes/header.php';
         <div class="col-12">
           <label class="form-label" for="product_image">Tải ảnh lên</label>
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
-          <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh/link hiện tại.</div>
+          <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh hiện tại.</div>
           <?php if ($product['image'] !== ''): ?>
             <div class="mt-2">
               <img src="<?= htmlspecialchars($product['image']) ?>" alt="Ảnh sản phẩm hiện tại" class="rounded border" style="width:120px;height:120px;object-fit:contain;">
@@ -120,7 +121,6 @@ include __DIR__ . '/includes/header.php';
             </div>
           <?php endif; ?>
         </div>
-        <div class="col-12"><label class="form-label">Link ảnh (hoặc dán link ảnh bên ngoài)</label><input name="image" class="form-control" value="<?= htmlspecialchars($product['image']) ?>" placeholder="https://example.com/image.jpg"></div>
         <div class="col-12"><label class="form-label">Mô tả</label><textarea name="description" rows="3" class="form-control"><?= htmlspecialchars($product['description']) ?></textarea></div>
         <div class="col-12">
           <label class="form-label d-block">Danh mục</label>
