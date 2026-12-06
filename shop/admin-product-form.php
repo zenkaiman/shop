@@ -111,15 +111,13 @@ include __DIR__ . '/includes/header.php';
           <label class="form-label" for="product_image">Tải ảnh lên</label>
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
           <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh hiện tại.</div>
-          <?php if ($product['image'] !== ''): ?>
-            <div class="mt-2">
-              <img src="<?= htmlspecialchars($product['image']) ?>" alt="Ảnh sản phẩm hiện tại" class="rounded border" style="width:120px;height:120px;object-fit:contain;">
-              <div class="form-check mt-2">
-                <input type="checkbox" name="remove_image" value="1" id="remove_image" class="form-check-input">
-                <label for="remove_image" class="form-check-label">Xóa ảnh hiện tại</label>
-              </div>
-            </div>
-          <?php endif; ?>
+          <div class="product-image-preview-wrap">
+            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($product['image']) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
+            <label for="remove_image" class="product-image-remove" <?= $product['image'] === '' ? 'hidden' : '' ?>>
+              <input type="checkbox" name="remove_image" value="1" id="remove_image">
+              Xóa ảnh hiện tại
+            </label>
+          </div>
         </div>
         <div class="col-12"><label class="form-label">Mô tả</label><textarea name="description" rows="3" class="form-control"><?= htmlspecialchars($product['description']) ?></textarea></div>
         <div class="col-12">
@@ -135,4 +133,47 @@ include __DIR__ . '/includes/header.php';
       </form>
     </div>
   </main>
+  <script>
+    const imageInput = document.getElementById('product_image');
+    const imagePreview = document.getElementById('productImagePreview');
+    const removeImageOption = document.querySelector('.product-image-remove');
+    const removeImage = document.getElementById('remove_image');
+    const originalImage = imagePreview.getAttribute('src') || '';
+    let selectedImageUrl = '';
+
+    function showImage(src) {
+      imagePreview.src = src;
+      imagePreview.hidden = !src;
+      removeImageOption.hidden = !src;
+    }
+
+    imageInput.addEventListener('change', () => {
+      if (selectedImageUrl) {
+        URL.revokeObjectURL(selectedImageUrl);
+        selectedImageUrl = '';
+      }
+
+      const file = imageInput.files[0];
+      if (file && file.type.startsWith('image/')) {
+        selectedImageUrl = URL.createObjectURL(file);
+        showImage(selectedImageUrl);
+        removeImage.checked = false;
+      } else {
+        showImage(originalImage);
+        removeImage.checked = false;
+      }
+    });
+
+    removeImage.addEventListener('change', () => {
+      if (removeImage.checked) {
+        imagePreview.hidden = true;
+      } else {
+        showImage(selectedImageUrl || originalImage);
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+    });
+  </script>
 <?php include __DIR__ . '/includes/footer.php'; ?>
