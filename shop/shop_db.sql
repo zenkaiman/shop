@@ -26,9 +26,7 @@ CREATE TABLE products (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(200) NOT NULL,
   price DECIMAL(12,0) NOT NULL,
-  image VARCHAR(255),                 -- link ảnh cũ hoặc 'db' nếu ảnh lưu trong CSDL
-  image_data LONGBLOB NULL,           -- dữ liệu nhị phân của ảnh upload
-  image_mime VARCHAR(50) NULL,        -- loại ảnh: image/jpeg, image/png...
+  image VARCHAR(255),
   description TEXT,
   stock INT NOT NULL DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP

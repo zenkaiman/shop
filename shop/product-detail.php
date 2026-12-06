@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
-$productModel = new Product();
-$product = $productModel->find((int)($_GET['id'] ?? 0));
+$product = (new Product())->find((int)($_GET['id'] ?? 0));
 if (!$product) {
     flash('danger', 'Không tìm thấy sản phẩm.');
     header('Location: products.php'); exit;
@@ -19,7 +18,7 @@ include __DIR__ . '/includes/header.php';
       </ol>
     </nav>
     <div class="row g-4">
-      <div class="col-md-6"><img src="<?= htmlspecialchars($productModel->imageUrl($product)) ?>" class="img-fluid rounded shadow-sm w-100" alt="<?= htmlspecialchars($product['name']) ?>"></div>
+      <div class="col-md-6"><img src="<?= htmlspecialchars($product['image']) ?>" class="img-fluid rounded shadow-sm w-100" alt="<?= htmlspecialchars($product['name']) ?>"></div>
       <div class="col-md-6">
         <h2><?= htmlspecialchars($product['name']) ?></h2>
         <p>

@@ -38,41 +38,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Vui lòng nhập tên sản phẩm.';
     } elseif ($product['price'] < 0) {
         $error = 'Giá không hợp lệ.';
-    } elseif (isset($_FILES['product_image']) && $_FILES['product_image']['error'] === UPLOAD_ERR_OK) {
+    } elseif (isset($_FILES['product_image']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
         $file = $_FILES['product_image'];
-        $allowedTypes = [
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-        ];
 
-        if ($file['size'] <= 0 || $file['size'] > 5 * 1024 * 1024) {
-            $error = 'Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5MB.';
-        } elseif (!is_uploaded_file($file['tmp_name'])) {
-            $error = 'Tệp tải lên không hợp lệ.';
+        // 1. Kiểm tra lỗi upload.
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            $error = 'Tải ảnh thất bại (mã lỗi ' . (int)$file['error'] . '). Vui lòng thử lại.';
         } else {
-            $imageInfo = @getimagesize($file['tmp_name']);
-            $mimeType = $imageInfo['mime'] ?? '';
-            if (!$imageInfo || !isset($allowedTypes[$mimeType])) {
-                $error = 'Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP.';
+            $maxSize = 5 * 1024 * 1024; // 5MB
+            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            $fileName = basename($file['name']);
+            $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            $uploadDir = __DIR__ . '/uploads';
+
+            // 2. Giới hạn kích thước file.
+            if ($file['size'] <= 0 || $file['size'] > $maxSize) {
+                $error = 'Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5MB.';
+            // 3. Kiểm tra file upload thực sự do PHP gửi lên.
+            } elseif (!is_uploaded_file($file['tmp_name'])) {
+                $error = 'Tệp tải lên không hợp lệ.';
+            // 4. Giới hạn phần mở rộng file.
+            } elseif (!in_array($extension, $allowedExtensions, true)) {
+                $error = 'Chỉ chấp nhận ảnh JPG, JPEG, PNG, GIF hoặc WEBP.';
             } else {
-                $imageData = file_get_contents($file['tmp_name']);
-                if ($imageData === false) {
-                    $error = 'Không thể đọc ảnh. Vui lòng thử lại.';
+                $imageInfo = @getimagesize($file['tmp_name']);
+                $mimeType = function_exists('mime_content_type')
+                    ? mime_content_type($file['tmp_name'])
+                    : ($imageInfo['mime'] ?? '');
+
+                // 5. Kiểm tra MIME và xác nhận tệp thực sự là ảnh.
+                if (!$imageInfo
+                    || !in_array($mimeType, $allowedMimeTypes, true)
+                    || !in_array($imageInfo['mime'], $allowedMimeTypes, true)) {
+                    $error = 'Nội dung file không phải ảnh hợp lệ.';
+                // 6. Kiểm tra thư mục lưu trữ.
+                } elseif (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+                    $error = 'Không thể tạo thư mục lưu ảnh.';
+                } elseif (!is_writable($uploadDir)) {
+                    $error = 'Thư mục lưu ảnh không có quyền ghi.';
                 } else {
-                    $product['image'] = 'db';
-                    $product['image_data'] = $imageData;
-                    $product['image_mime'] = $mimeType;
+                    // 7. Tạo tên mới và kiểm tra file đã tồn tại để tránh ghi đè.
+                    do {
+                        $newName = 'product_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
+                        $targetFile = $uploadDir . '/' . $newName;
+                    } while (file_exists($targetFile));
+
+                    // 8. Lưu file vào thư mục uploads.
+                    if (!@move_uploaded_file($file['tmp_name'], $targetFile)) {
+                        $error = 'Không thể lưu ảnh. Vui lòng thử lại.';
+                    } else {
+                        $product['image'] = 'uploads/' . $newName;
+                    }
                 }
             }
         }
-    } elseif (isset($_FILES['product_image']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
-        $error = 'Tải ảnh thất bại (mã lỗi ' . (int)$_FILES['product_image']['error'] . '). Vui lòng thử lại.';
     } elseif (isset($_POST['remove_image'])) {
         $product['image'] = '';
-        $product['image_data'] = null;
-        $product['image_mime'] = null;
     }
 
     if ($error === '') {
@@ -106,9 +128,9 @@ include __DIR__ . '/includes/header.php';
         <div class="col-12">
           <label class="form-label" for="product_image">Tải ảnh lên</label>
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
-          <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh hiện tại.</div>
+          <div class="form-text" id="imageHelp">JPG, JPEG, PNG, GIF hoặc WEBP, tối đa 5MB. Ảnh được lưu vào thư mục uploads.</div>
           <div class="product-image-preview-wrap">
-            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($productModel->imageUrl($product)) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
+            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($product['image']) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
             <label for="remove_image" class="product-image-remove" <?= $product['image'] === '' ? 'hidden' : '' ?>>
               <input type="checkbox" name="remove_image" value="1" id="remove_image">
               Xóa ảnh hiện tại
