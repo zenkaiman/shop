@@ -88,7 +88,35 @@ class Product
 
     public function delete(int $id)
     {
-        return $this->db->execute("DELETE FROM products WHERE id = ?", "i", [$id]);
+        $product = $this->find($id);
+        $deleted = $this->db->execute("DELETE FROM products WHERE id = ?", "i", [$id]);
+
+        if ($deleted && $product) {
+            $this->deleteImageFile($product['image'] ?? null);
+        }
+
+        return $deleted;
+    }
+
+    /** Xóa file ảnh cục bộ khi sản phẩm bị xóa; bỏ qua ảnh dùng link bên ngoài. */
+    public function deleteImageFile(?string $image): void
+    {
+        $image = trim((string)$image);
+        if (!preg_match('#^uploads/[A-Za-z0-9._-]+$#', $image)) {
+            return;
+        }
+
+        $uploadDir = realpath(__DIR__ . '/../uploads');
+        if ($uploadDir === false) {
+            return;
+        }
+
+        $file = realpath($uploadDir . '/' . basename($image));
+        if ($file === false || dirname($file) !== $uploadDir || !is_file($file)) {
+            return;
+        }
+
+        @unlink($file);
     }
 
     private function syncCategories(int $productId, array $categoryIds)

@@ -12,8 +12,17 @@ if ($_SESSION['user']['role'] !== 'admin') {
 $productModel = new Product();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
-    $productModel->delete((int)$_POST['delete']);
-    flash('success', 'Đã xóa sản phẩm.');
+    $deleteId = (int)$_POST['delete'];
+    $productToDelete = $deleteId > 0 ? $productModel->find($deleteId) : null;
+
+    if (!$productToDelete) {
+        flash('danger', 'Không tìm thấy sản phẩm cần xóa.');
+    } elseif ($productModel->delete($deleteId)) {
+        flash('success', 'Đã xóa sản phẩm.');
+    } else {
+        flash('danger', 'Không thể xóa sản phẩm. Vui lòng thử lại.');
+    }
+
     header('Location: admin-products.php'); exit;
 }
 
