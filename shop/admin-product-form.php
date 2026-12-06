@@ -43,9 +43,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // 1. Kiểm tra lỗi upload.
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            $error = 'Tải ảnh thất bại (mã lỗi ' . (int)$file['error'] . '). Vui lòng thử lại.';
+            $uploadErrors = [
+                UPLOAD_ERR_INI_SIZE => 'Ảnh vượt quá dung lượng PHP cho phép. Vui lòng chọn ảnh nhỏ hơn 2MB hoặc tăng upload_max_filesize trong php.ini.',
+                UPLOAD_ERR_FORM_SIZE => 'Ảnh vượt quá dung lượng cho phép. Vui lòng chọn ảnh nhỏ hơn 2MB.',
+                UPLOAD_ERR_PARTIAL => 'Ảnh chỉ được tải lên một phần. Vui lòng thử lại.',
+                UPLOAD_ERR_NO_FILE => 'Vui lòng chọn ảnh trước khi lưu.',
+                UPLOAD_ERR_NO_TMP_DIR => 'Server thiếu thư mục tạm để nhận ảnh.',
+                UPLOAD_ERR_CANT_WRITE => 'Server không thể ghi ảnh. Vui lòng kiểm tra quyền thư mục uploads.',
+                UPLOAD_ERR_EXTENSION => 'Quá trình tải ảnh bị chặn bởi extension của PHP.',
+            ];
+            $error = $uploadErrors[$file['error']] ?? ('Tải ảnh thất bại (mã lỗi ' . (int)$file['error'] . '). Vui lòng thử lại.');
         } else {
-            $maxSize = 5 * 1024 * 1024; // 5MB
+            $maxSize = 2 * 1024 * 1024; // 2MB
             $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
             $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
             $fileName = basename($file['name']);
@@ -54,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 2. Giới hạn kích thước file.
             if ($file['size'] <= 0 || $file['size'] > $maxSize) {
-                $error = 'Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 5MB.';
+                $error = 'Ảnh phải có dung lượng lớn hơn 0 và không vượt quá 2MB.';
             // 3. Kiểm tra file upload thực sự do PHP gửi lên.
             } elseif (!is_uploaded_file($file['tmp_name'])) {
                 $error = 'Tệp tải lên không hợp lệ.';
@@ -127,8 +136,9 @@ include __DIR__ . '/includes/header.php';
         <div class="col-md-3"><label class="form-label">Tồn kho</label><input type="number" name="stock" min="0" class="form-control" value="<?= htmlspecialchars($product['stock']) ?>"></div>
         <div class="col-12">
           <label class="form-label" for="product_image">Tải ảnh lên</label>
+          <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
-          <div class="form-text" id="imageHelp">JPG, JPEG, PNG, GIF hoặc WEBP, tối đa 5MB. Ảnh được lưu vào thư mục uploads.</div>
+          <div class="form-text" id="imageHelp">JPG, JPEG, PNG, GIF hoặc WEBP, tối đa 2MB. Ảnh được lưu vào thư mục uploads.</div>
           <div class="product-image-preview-wrap">
             <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($product['image']) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
             <label for="remove_image" class="product-image-remove" <?= $product['image'] === '' ? 'hidden' : '' ?>>
@@ -157,6 +167,7 @@ include __DIR__ . '/includes/header.php';
     const removeImageOption = document.querySelector('.product-image-remove');
     const removeImage = document.getElementById('remove_image');
     const originalImage = imagePreview.getAttribute('src') || '';
+    const maxImageSize = 2 * 1024 * 1024;
     let selectedImageUrl = '';
 
     function showImage(src) {
@@ -172,6 +183,14 @@ include __DIR__ . '/includes/header.php';
       }
 
       const file = imageInput.files[0];
+      if (file && file.size > maxImageSize) {
+        imageInput.setCustomValidity('Ảnh không được vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+        imageInput.reportValidity();
+        showImage(originalImage);
+        return;
+      }
+
+      imageInput.setCustomValidity('');
       if (file && file.type.startsWith('image/')) {
         selectedImageUrl = URL.createObjectURL(file);
         showImage(selectedImageUrl);
