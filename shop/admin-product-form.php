@@ -102,8 +102,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-    } elseif (isset($_POST['remove_image'])) {
-        $product['image'] = '';
     }
 
     if ($error === '') {
@@ -139,13 +137,6 @@ include __DIR__ . '/includes/header.php';
           <input type="hidden" name="MAX_FILE_SIZE" value="2097152">
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
           <div class="form-text" id="imageHelp">JPG, JPEG, PNG, GIF hoặc WEBP, tối đa 2MB. Ảnh được lưu vào thư mục uploads.</div>
-          <div class="product-image-preview-wrap">
-            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($product['image']) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
-            <label for="remove_image" class="product-image-remove" <?= $product['image'] === '' ? 'hidden' : '' ?>>
-              <input type="checkbox" name="remove_image" value="1" id="remove_image">
-              Xóa ảnh hiện tại
-            </label>
-          </div>
         </div>
         <div class="col-12"><label class="form-label">Mô tả</label><textarea name="description" rows="3" class="form-control"><?= htmlspecialchars($product['description']) ?></textarea></div>
         <div class="col-12">
@@ -163,54 +154,16 @@ include __DIR__ . '/includes/header.php';
   </main>
   <script>
     const imageInput = document.getElementById('product_image');
-    const imagePreview = document.getElementById('productImagePreview');
-    const removeImageOption = document.querySelector('.product-image-remove');
-    const removeImage = document.getElementById('remove_image');
-    const originalImage = imagePreview.getAttribute('src') || '';
     const maxImageSize = 2 * 1024 * 1024;
-    let selectedImageUrl = '';
-
-    function showImage(src) {
-      imagePreview.src = src;
-      imagePreview.hidden = !src;
-      removeImageOption.hidden = !src;
-    }
 
     imageInput.addEventListener('change', () => {
-      if (selectedImageUrl) {
-        URL.revokeObjectURL(selectedImageUrl);
-        selectedImageUrl = '';
-      }
-
       const file = imageInput.files[0];
       if (file && file.size > maxImageSize) {
         imageInput.setCustomValidity('Ảnh không được vượt quá 2MB. Vui lòng chọn ảnh nhỏ hơn.');
         imageInput.reportValidity();
-        showImage(originalImage);
-        return;
-      }
-
-      imageInput.setCustomValidity('');
-      if (file && file.type.startsWith('image/')) {
-        selectedImageUrl = URL.createObjectURL(file);
-        showImage(selectedImageUrl);
-        removeImage.checked = false;
       } else {
-        showImage(originalImage);
-        removeImage.checked = false;
+        imageInput.setCustomValidity('');
       }
-    });
-
-    removeImage.addEventListener('change', () => {
-      if (removeImage.checked) {
-        imagePreview.hidden = true;
-      } else {
-        showImage(selectedImageUrl || originalImage);
-      }
-    });
-
-    window.addEventListener('beforeunload', () => {
-      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
     });
   </script>
 <?php include __DIR__ . '/includes/footer.php'; ?>
