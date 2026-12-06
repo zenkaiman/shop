@@ -45,12 +45,12 @@ include __DIR__ . '/includes/header.php';
           <tr>
             <td><?= $p['id'] ?></td>
             <td><img src="<?= htmlspecialchars($p['image']) ?>" class="thumb" alt=""></td>
-            <td><?= htmlspecialchars($p['name']) ?></td>
+            <td><a href="admin-product-form.php?id=<?= $p['id'] ?>" class="text-decoration-none" title="Sửa sản phẩm"><?= htmlspecialchars($p['name']) ?></a></td>
             <td><?= htmlspecialchars($p['category_names'] ?? '') ?></td>
             <td align="right"><?= number_format($p['price'], 0, ',', '.') ?> ₫</td>
             <td><?= (int)$p['stock'] ?></td>
             <td class="text-nowrap">
-              <a href="admin-product-form.php?id=<?= $p['id'] ?>" class="btn btn-sm btn-warning">Sửa</a>
+              <a href="admin-product-form.php?id=<?= $p['id'] ?>" class="btn btn-sm btn-warning" title="Sửa sản phẩm" aria-label="Sửa sản phẩm <?= htmlspecialchars($p['name']) ?>">Sửa</a>
               <form method="post" class="d-inline" onsubmit="return confirm('Xóa sản phẩm này?')">
                 <button name="delete" value="<?= $p['id'] ?>" class="btn btn-sm btn-danger">Xóa</button>
               </form>
