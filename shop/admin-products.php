@@ -35,7 +35,7 @@ include __DIR__ . '/includes/header.php';
         <?php foreach ($products as $p): ?>
           <tr>
             <td><?= $p['id'] ?></td>
-            <td><img src="<?= htmlspecialchars($p['image']) ?>" class="thumb" alt=""></td>
+            <td><img src="<?= htmlspecialchars($productModel->imageUrl($p)) ?>" class="thumb" alt=""></td>
             <td><?= htmlspecialchars($p['name']) ?></td>
             <td><?= htmlspecialchars($p['category_names'] ?? '') ?></td>
             <td align="right"><?= number_format($p['price'], 0, ',', '.') ?> ₫</td>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
-$products = (new Product())->latest(6);
+$productModel = new Product();
+$products = $productModel->latest(6);
 $pageTitle = 'Trang chủ';
 include __DIR__ . '/includes/header.php';
 ?>
@@ -10,7 +11,7 @@ include __DIR__ . '/includes/header.php';
       <?php foreach ($products as $p): ?>
         <div class="col">
           <div class="card h-100 shadow-sm">
-            <a href="product-detail.php?id=<?= $p['id'] ?>"><img src="<?= htmlspecialchars($p['image']) ?>" class="card-img-top" alt="<?= htmlspecialchars($p['name']) ?>"></a>
+            <a href="product-detail.php?id=<?= $p['id'] ?>"><img src="<?= htmlspecialchars($productModel->imageUrl($p)) ?>" class="card-img-top" alt="<?= htmlspecialchars($p['name']) ?>"></a>
             <div class="card-body d-flex flex-column">
               <h6 class="card-title"><a class="text-decoration-none text-dark" href="product-detail.php?id=<?= $p['id'] ?>"><?= htmlspecialchars($p['name']) ?></a></h6>
               <p class="text-danger fw-bold mb-3"><?= number_format($p['price'], 0, ',', '.') ?> ₫</p>

@@ -71,7 +71,7 @@ include __DIR__ . '/includes/header.php';
                 $sub = $p['price'] * $qty;
                 $total += $sub; ?>
               <tr>
-                <td><img src="<?= htmlspecialchars($p['image']) ?>" class="thumb me-2" alt=""><?= htmlspecialchars($p['name']) ?></td>
+                <td><img src="<?= htmlspecialchars($productModel->imageUrl($p)) ?>" class="thumb me-2" alt=""><?= htmlspecialchars($p['name']) ?></td>
                 <td align="right"><?= number_format($p['price'], 0, ',', '.') ?> ₫</td>
                 <td><input type="number" name="qty[<?= $pid ?>]" value="<?= (int)$qty ?>" min="1" max="<?= (int)$p['stock'] ?>" onchange="this.form.submit()" class="form-control qty-input"></td>
                 <td align="right"><?= number_format($sub, 0, ',', '.') ?> ₫</td>

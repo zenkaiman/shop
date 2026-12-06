@@ -57,19 +57,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$imageInfo || !isset($allowedTypes[$mimeType])) {
                 $error = 'Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WEBP.';
             } else {
-                $uploadDir = __DIR__ . '/uploads';
-                if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-                    $error = 'Không thể tạo thư mục lưu ảnh.';
-                } elseif (!is_writable($uploadDir)) {
-                    $error = 'Thư mục lưu ảnh không có quyền ghi.';
+                $imageData = file_get_contents($file['tmp_name']);
+                if ($imageData === false) {
+                    $error = 'Không thể đọc ảnh. Vui lòng thử lại.';
                 } else {
-                    $filename = 'product_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $allowedTypes[$mimeType];
-                    $target = $uploadDir . '/' . $filename;
-                    if (!move_uploaded_file($file['tmp_name'], $target)) {
-                        $error = 'Không thể lưu ảnh. Vui lòng thử lại.';
-                    } else {
-                        $product['image'] = 'uploads/' . $filename;
-                    }
+                    $product['image'] = 'db';
+                    $product['image_data'] = $imageData;
+                    $product['image_mime'] = $mimeType;
                 }
             }
         }
@@ -77,6 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Tải ảnh thất bại (mã lỗi ' . (int)$_FILES['product_image']['error'] . '). Vui lòng thử lại.';
     } elseif (isset($_POST['remove_image'])) {
         $product['image'] = '';
+        $product['image_data'] = null;
+        $product['image_mime'] = null;
     }
 
     if ($error === '') {
@@ -112,7 +108,7 @@ include __DIR__ . '/includes/header.php';
           <input type="file" name="product_image" id="product_image" class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="imageHelp">
           <div class="form-text" id="imageHelp">JPG, PNG, GIF hoặc WEBP, tối đa 5MB. Chọn ảnh mới sẽ thay thế ảnh hiện tại.</div>
           <div class="product-image-preview-wrap">
-            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($product['image']) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
+            <img id="productImagePreview" <?= $product['image'] !== '' ? 'src="' . htmlspecialchars($productModel->imageUrl($product)) . '"' : '' ?> alt="Ảnh sản phẩm hiện tại" class="product-image-preview" <?= $product['image'] === '' ? 'hidden' : '' ?>>
             <label for="remove_image" class="product-image-remove" <?= $product['image'] === '' ? 'hidden' : '' ?>>
               <input type="checkbox" name="remove_image" value="1" id="remove_image">
               Xóa ảnh hiện tại
